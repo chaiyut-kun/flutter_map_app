@@ -22,6 +22,10 @@ class _MainAppState extends State<MainApp> {
   MapController mapController = MapController();
   List<String> tileUrls = [
     "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   ];
   int currentTileIndex = 0;
   final TextEditingController _tileUrlController = TextEditingController();
@@ -126,53 +130,77 @@ class _MainAppState extends State<MainApp> {
             ),
           ],
         ),
-        body: FlutterMap(
-          mapController: mapController,
-          options: MapOptions(
-            initialCenter: const LatLng(17.80316, 102.74811),
-            initialZoom: 14.0,
-            // Rebuild when the map position changes (so circle pixel size updates)
-            onPositionChanged: (MapCamera camera, bool hasGesture) {
-              setState(() {});
-            },
-          ),
+        body: Stack(
           children: [
-            TileLayer(
-              urlTemplate: tileUrls.isNotEmpty
-                  ? tileUrls[currentTileIndex]
-                  : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-              subdomains: ['a', 'b', 'c'],
-            ),
-            // Accuracy circle (rendered as a marker-sized container so it's pixel-based)
-            if (!(userLocation.latitude == 0 && userLocation.longitude == 0) &&
-                userAccuracy > 0)
-              CircleLayer(
-                circles: [
-                  CircleMarker(
-                    point: userLocation,
-                    radius: userAccuracy,
-                    useRadiusInMeter: true,
-                    color: Colors.blue.withOpacity(0.2),
-                    borderStrokeWidth: 2,
-                    borderColor: Colors.blueAccent,
-                  ),
-                ],
+            FlutterMap(
+              mapController: mapController,
+              options: MapOptions(
+                initialCenter: const LatLng(17.80316, 102.74811),
+                initialZoom: 14.0,
+                // Rebuild when the map position changes (so circle pixel size updates)
+                onPositionChanged: (MapCamera camera, bool hasGesture) {
+                  setState(() {});
+                },
               ),
-            MarkerLayer(
-              markers: [
-                userLocation.latitude == 0 && userLocation.longitude == 0
-                    ? Marker(point: LatLng(0, 0), child: Container())
-                    : Marker(
-                        width: 40.0,
-                        height: 40.0,
+              children: [
+                TileLayer(
+                  urlTemplate: tileUrls.isNotEmpty
+                      ? tileUrls[currentTileIndex]
+                      : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                  subdomains: ['a', 'b', 'c'],
+                ),
+                // Accuracy circle (rendered as a marker-sized container so it's pixel-based)
+                if (!(userLocation.latitude == 0 &&
+                        userLocation.longitude == 0) &&
+                    userAccuracy > 0)
+                  CircleLayer(
+                    circles: [
+                      CircleMarker(
                         point: userLocation,
-                        child: const Icon(
-                          Icons.person_pin,
-                          color: Colors.blueAccent,
-                          size: 40,
-                        ),
+                        radius: userAccuracy,
+                        useRadiusInMeter: true,
+                        color: Colors.blue.withOpacity(0.2),
+                        borderStrokeWidth: 2,
+                        borderColor: Colors.blueAccent,
                       ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    userLocation.latitude == 0 && userLocation.longitude == 0
+                        ? Marker(point: LatLng(0, 0), child: Container())
+                        : Marker(
+                            width: 40.0,
+                            height: 40.0,
+                            point: userLocation,
+                            child: const Icon(
+                              Icons.person_pin,
+                              color: Colors.blueAccent,
+                              size: 40,
+                            ),
+                          ),
+                  ],
+                ),
               ],
+            ),
+            // Accuracy display
+            Positioned(
+              top: 16,
+              left: 16,
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: const [
+                    BoxShadow(blurRadius: 4, color: Colors.black26),
+                  ],
+                ),
+                child: Text(
+                  "Accuracy: ${userAccuracy.toStringAsFixed(2)} m",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
             ),
           ],
         ),
